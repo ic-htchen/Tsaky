@@ -2,8 +2,14 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
 
-// 把 Firebase 主控台給你的設定貼在這裡
-const firebaseConfig={apiKey:'貼上',authDomain:'貼上',projectId:'貼上',appId:'貼上'};
+const firebaseConfig = {
+  apiKey: "AIzaSyB-qxuT58hCjopibjkEes0yPGvceZM-yVw",
+  authDomain: "tasky-b04ac.firebaseapp.com",
+  projectId: "tasky-b04ac",
+  storageBucket: "tasky-b04ac.firebasestorage.app",
+  messagingSenderId: "842200450083",
+  appId: "1:842200450083:web:a5c41803fd67a14b7f9d96"
+};
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const col=()=>collection(db,'users',auth.currentUser.uid,'items');
