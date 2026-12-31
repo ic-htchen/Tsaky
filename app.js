@@ -19,7 +19,7 @@ const remove=id=>deleteDoc(doc(col(),id)).catch(fail);
 const date=v=>typeof v=='string'&&/^\d{4}-\d\d-\d\d$/.test(v)?v:'';
 const str=(v,n)=>typeof v=='string'?v.slice(0,n):'';
 function clean(x){if(!x||!/^[\w-]{1,40}$/.test(x.id)||!str(x.t,500))return null;
- return {id:x.id,t:str(x.t,500),p:str(x.p,100)||'雜事',d:date(x.d),n:str(x.n,1000),done:date(x.done),...(['待交付','待驗收','請款中','已付款'].includes(x.s)&&{a:Math.max(0,+x.a||0),c:str(x.c,200),s:x.s})}}
+ return {id:x.id,t:str(x.t,500),p:str(x.p,100)||'雜事',d:date(x.d),n:str(x.n,1000),done:date(x.done),tm:/^\d\d:\d\d$/.test(x.tm)?x.tm:'',...(['待交付','待驗收','請款中','已付款'].includes(x.s)&&{a:Math.max(0,+x.a||0),c:str(x.c,200),s:x.s})}}
 const KEY='todo-ctrl-v1',$=id=>document.getElementById(id);
 const iso=(x=new Date())=>new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 let items=[],filter='全部',stop=null;
@@ -52,7 +52,7 @@ function render(){
  const ps=[...new Set(items.map(x=>x.p))];
  $('pl').replaceChildren(...ps.map(p=>new Option(p)));
  $('filter').replaceChildren(...['全部',...ps].map(p=>{const b=el('button',p==filter?'on':'',p);b.onclick=()=>{filter=p;render()};return b}));
- const show=items.filter(x=>filter=='全部'||x.p==filter).sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999'));
+ const show=items.filter(x=>filter=='全部'||x.p==filter).sort((a,b)=>((a.d||'9999')+(a.tm||'')).localeCompare((b.d||'9999')+(b.tm||'')));
  const groups=[['已逾期',x=>!x.done&&x.d&&left(x)<0],['今天',x=>!x.done&&left(x)===0],['7 天內',x=>!x.done&&left(x)>0&&left(x)<=7],['之後',x=>!x.done&&left(x)>7],['沒有期限',x=>!x.done&&!x.d],['已完成',x=>x.done]];
  $('list').replaceChildren();
  for(const [name,f] of groups){const g=show.filter(f);if(!g.length)continue;
@@ -60,7 +60,7 @@ function render(){
   for(const x of g){const v=left(x),r=el('div','row'+(x.done?' done':'')),c=el('input');r.dataset.id=x.id;c.type='checkbox';c.checked=!!x.done;c.setAttribute('aria-label','完成');
    c.onchange=()=>upd(x,{done:c.checked?iso():'',...(x.s&&{s:c.checked?'已付款':'請款中'})});
    const days=el('span','days'+(x.done?'':v===null?'':v<0?' late':v<=7?' soon':''),x.done?'完成':v===null?'未定':v<0?`逾 ${-v} 天`:v==0?'今天':`剩 ${v} 天`);
-   const nm=el('span','name',x.t);nm.append(el('small','',`${x.p}　${x.done?'完成於 '+x.done:x.d}`));
+   const nm=el('span','name',x.t);nm.append(el('small','',`${x.p}　${x.done?'完成於 '+x.done:x.d+(x.tm?' '+x.tm:'')}`));
    if(x.n&&!x.done)nm.append(el('small','soon','進行中：'+x.n));
    if(x.s)nm.append(el('small','',`付款 ${money(x.a)}　${x.s}`));
    const del=el('button','','刪除');
@@ -74,23 +74,23 @@ function render(){
 function editRow(x,r){
  if(document.querySelector('.editing'))render(),r=document.querySelector(`[data-id="${x.id}"]`);
  const f=(v,label,type)=>{const i=el('input');i.type=type||'text';i.value=v||'';i.placeholder=label;i.setAttribute('aria-label',label);return i};
- const t=f(x.t,'事項'),pj=f(x.p,'專案'),d=f(x.d,'期限','date'),note=f(x.n,'做到哪、下一步'),am=f(x.a,'金額','number'),cd=f(x.c,'付款條件'),ok=el('button','main','儲存'),no=el('button','','取消');
+ const t=f(x.t,'事項'),pj=f(x.p,'專案'),d=f(x.d,'期限','date'),note=f(x.n,'做到哪、下一步'),tm=f(x.tm,'時間','time'),am=f(x.a,'金額','number'),cd=f(x.c,'付款條件'),ok=el('button','main','儲存'),no=el('button','','取消');
  pj.setAttribute('list','pl');t.style.flex=note.style.flex='1 1 100%';
- const keep=()=>{if(!t.value.trim()){t.focus();return}put({...x,t:t.value.trim(),p:pj.value.trim()||'雜事',d:d.value,n:note.value.trim(),...(x.s&&{a:+am.value||0,c:cd.value.trim()})});render()};
+ const keep=()=>{if(!t.value.trim()){t.focus();return}put({...x,t:t.value.trim(),p:pj.value.trim()||'雜事',d:d.value,n:note.value.trim(),tm:tm.value,...(x.s&&{a:+am.value||0,c:cd.value.trim()})});render()};
  ok.onclick=keep;no.onclick=render;
- r.className='row editing';r.style.flexWrap='wrap';r.replaceChildren(t,pj,d,note,...(x.s?[am,cd]:[]),ok,no);
+ r.className='row editing';r.style.flexWrap='wrap';r.replaceChildren(t,pj,d,tm,note,...(x.s?[am,cd]:[]),ok,no);
  r.onkeydown=ev=>{if(ev.isComposing||ev.keyCode==229)return;if(ev.key=='Escape')render();else if(ev.key=='Enter'&&ev.target.tagName=='INPUT'){ev.preventDefault();keep()}};
  t.focus()}
 function add(){const t=$('t').value.trim();if(!t){$('t').focus();return}
- const data={t,p:$('p').value.trim()||'雜事',d:$('d').value,n:$('n').value.trim(),...($('k').value=='pay'&&{a:+$('a').value||0,c:$('c').value.trim(),s:'待交付'})};
+ const data={t,p:$('p').value.trim()||'雜事',d:$('d').value,n:$('n').value.trim(),tm:$('tm').value,...($('k').value=='pay'&&{a:+$('a').value||0,c:$('c').value.trim(),s:'待交付'})};
  put({id:'i'+Date.now(),done:'',...data});
- $('t').value=$('d').value=$('n').value=$('a').value=$('c').value='';render()}
+ $('t').value=$('d').value=$('n').value=$('tm').value=$('a').value=$('c').value='';render()}
 $('add').onclick=add;$('t').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing&&e.keyCode!=229)add()};
 function down(name,text,type){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
 $('from').value=iso().slice(0,8)+'01';$('to').value=iso();
 $('all').onclick=()=>{const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
- const rows=[...items].sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')).map(x=>[x.done?'已完成':x.n?'進行中':'未完成',x.p,x.t,x.d,x.done,x.n||'',x.a??'',x.c||'',x.s||'']);
- down('Tasky全部項目.csv','\ufeff'+[['狀態','專案','事項','期限','完成日','進度說明','金額','付款條件','付款狀態'],...rows].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')};
+ const rows=[...items].sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')).map(x=>[x.done?'已完成':x.n?'進行中':'未完成',x.p,x.t,x.d,x.tm||'',x.done,x.n||'',x.a??'',x.c||'',x.s||'']);
+ down('Tasky全部項目.csv','\ufeff'+[['狀態','專案','事項','期限','時間','完成日','進度說明','金額','付款條件','付款狀態'],...rows].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')};
 $('csv').onclick=()=>{const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
  const rows=items.filter(x=>x.done?x.done>=$('from').value&&x.done<=$('to').value:x.n).sort((a,b)=>(a.done||'9999').localeCompare(b.done||'9999'));
  if(!rows.length)return alert('沒有可匯出的事項');
