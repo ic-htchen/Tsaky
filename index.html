@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; connect-src https://*.googleapis.com; frame-src https://*.firebaseapp.com https://accounts.google.com; img-src 'self' data:; base-uri 'none'; form-action 'none'"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tasky</title><link rel="icon" href="logo.png">
+<style>
+:root{--bg:#070d1a;--card:#0f1a2e;--ink:#e6f1ff;--sub:#8ba3c4;--line:#22385c;--act:#3fe0d0;--late:#ff6b81;--soon:#ffc24b;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0 auto;max-width:1000px;padding:20px 16px 60px;min-height:100vh;color:var(--ink);font:16px/1.5 "PingFang TC","Noto Sans TC",sans-serif;
+background:linear-gradient(rgba(63,224,208,.05) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(63,224,208,.05) 1px,transparent 1px) 0 0/32px 32px,var(--bg)}
+header{display:flex;align-items:center;gap:14px;margin-bottom:12px}header img{width:76px;filter:drop-shadow(0 0 14px rgba(63,224,208,.55))}
+h1{margin:0;font:700 36px/1 "Avenir Next",sans-serif;letter-spacing:.04em;color:var(--act);text-shadow:0 0 18px rgba(63,224,208,.45)}
+h2{font-size:17px;margin:24px 0 8px;padding-left:10px;border-left:4px solid var(--act)}
+input,select,button{font:inherit;color:var(--ink);background:#0a1426;border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+input:focus-visible,button:focus-visible,.name:focus-visible{outline:2px solid var(--act)}
+button{cursor:pointer}button:hover{border-color:var(--act)}button.main{background:var(--act);color:#04201d;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#t{flex:1 1 240px}.on{border-color:var(--act);color:var(--act);box-shadow:0 0 10px rgba(63,224,208,.35)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile,.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile{border-top:3px solid currentColor}.tile b{display:block;font:700 40px/1.1 "Avenir Next",sans-serif}.tile span{color:var(--sub);font-size:14px}
+.panel{margin-top:10px}.proj{display:grid;grid-template-columns:minmax(90px,1fr) 2fr 70px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+progress{width:100%;height:8px;appearance:none;border:0;background:var(--line);border-radius:4px;overflow:hidden}
+progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--act)}progress::-moz-progress-bar{background:var(--act)}
+.row{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;padding:9px 12px}
+.row input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--act)}.days{width:78px;flex:none;font-weight:700}
+.row .name{flex:1;min-width:0;overflow-wrap:anywhere}.name small{display:block;color:var(--sub)}.name small.soon{color:var(--soon)}
+.row button{padding:2px 8px;font-size:13px}.late{color:var(--late)}.soon{color:var(--soon)}.done .name{text-decoration:line-through;color:var(--sub)}
+details{margin-top:28px}summary{cursor:pointer;font-weight:600}
+@media(max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}.row{flex-wrap:wrap}}
+.tile.money b{font-size:22px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}tr.late td{color:var(--late)}tr.paid td{color:var(--sub)}
+</style></head><body>
+<header><img src="logo.png" alt=""><h1>Tasky</h1></header>
+<button id="in" class="main">用 Google 登入</button><p id="msg" role="status"></p>
+<div id="app" hidden><button id="out">登出</button><div id="sum"></div>
+<p id="imp" hidden><label>匯入工作清單（id 相同會覆蓋） <input type="file" id="file" accept=".json"></label></p>
+<div class="bar"><button id="tab1" class="on">待辦</button><button id="tab2">付款排程</button></div>
+<div class="bar">
+<select id="k" aria-label="類型"><option value="">一般事項</option><option value="pay">付款</option></select>
+<input id="t" placeholder="要做什麼？（按 Enter 新增）" aria-label="事項">
+<input id="p" list="pl" placeholder="專案（空白＝雜事）" aria-label="專案"><datalist id="pl"></datalist>
+<input id="d" type="date" aria-label="期限">
+<input id="n" style="flex:1 1 100%" placeholder="做到哪、下一步（做一半才填）" aria-label="目前進度">
+<input id="a" type="number" min="0" placeholder="金額" aria-label="金額" hidden><input id="c" placeholder="付款條件" aria-label="付款條件" hidden>
+<button class="main" id="add">新增事項</button></div>
+<div id="todo"><div class="bar" id="filter"></div>
+<main id="list"></main></div>
+<section id="pay" hidden></section>
+<details><summary>匯出</summary>
+<div class="bar">期間內完成＋目前進行中　完成日期 <input type="date" id="from"> 到 <input type="date" id="to"><button id="csv">下載報告 (CSV)</button><button id="all">匯出全部項目 (CSV)</button></div></details>
+</div>
+<script type="module" src="app.js"></script>
+</body></html>
